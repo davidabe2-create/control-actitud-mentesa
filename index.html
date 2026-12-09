@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Control de Actitud · IESO Mentesa Oretana</title>
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --card: #ffffff;
+      --primary: #1e3a5f;
+      --accent: #dc2626;
+      --accent-bg: #fef2f2;
+      --accent-border: #fca5a5;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 88px;
+    }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .title { font-size: 17px; font-weight: 700; margin: 0; line-height: 1.2; }
+    .subtitle { font-size: 12px; opacity: 0.85; margin-top: 2px; }
+    .user-pill {
+      background: rgba(255,255,255,0.16);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    main { max-width: 960px; margin: 0 auto; padding: 14px 14px 20px; }
+    .cursos-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+      scrollbar-width: none;
+    }
+    .cursos-bar::-webkit-scrollbar { display: none; }
+    .curso-btn {
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .curso-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 6px rgba(30,58,95,0.28);
+    }
+    .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+    .search-input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 15px;
+      background: var(--card);
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--primary); }
+    .count-badge { font-size: 13px; color: var(--muted); white-space: nowrap; }
+    .alumnos-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    @media (min-width: 720px) {
+      .alumnos-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+    }
+    .alumno-card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .alumno-card.selected { background: var(--accent-bg); border-color: var(--accent-border); }
+    .alumno-row { display: flex; align-items: center; gap: 12px; cursor: pointer; user-select: none; }
+    .check-box {
+      width: 24px;
+      height: 24px;
+      min-width: 24px;
+      border-radius: 6px;
+      border: 2px solid #9ca3af;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .alumno-card.selected .check-box { background: var(--accent); border-color: var(--accent); }
+    .alumno-nombre { font-size: 15px; font-weight: 500; line-height: 1.3; }
+    .nota-wrap { margin-top: 10px; display: none; }
+    .alumno-card.selected .nota-wrap { display: block; }
+    .nota-input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #fca5a5;
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+      outline: none;
+    }
+    .nota-input:focus { border-color: var(--accent); }
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      padding: 10px 14px;
+      z-index: 30;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+    }
+    .bottom-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .sel-info { font-size: 14px; font-weight: 600; color: var(--text); }
+    .actions { display: flex; gap: 8px; }
+    .btn-sec {
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      color: var(--text);
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-pri {
+      padding: 11px 20px;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-pri:disabled { opacity: 0.45; cursor: not-allowed; }
+    .toast {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      z-index: 50;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+      display: none;
+      max-width: 92%;
+      text-align: center;
+    }
+    .toast.ok { background: var(--success-bg); color: var(--success); border: 1px solid #86efac; }
+    .toast.err { background: var(--accent-bg); color: var(--accent); border: 1px solid var(--accent-border); }
+    .panel-msg {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      color: var(--muted);
+      margin-top: 20px;
+    }
+    .hoy-box {
+      margin-top: 20px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13px;
+    }
+    .hoy-box h4 { margin: 0 0 8px; color: var(--primary); font-size: 13px; }
+    .hoy-item { padding: 4px 0; border-top: 1px solid #f3f4f6; color: #374151; }
+    .auth-card {
+      max-width: 420px;
+      margin: 28px auto;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 20px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+    }
+    .auth-card h3 { margin: 0 0 8px; color: var(--primary); font-size: 18px; }
+    .auth-card p { margin: 0 0 14px; color: var(--muted); font-size: 14px; line-height: 1.45; }
+    .auth-select {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 15px;
+      margin-bottom: 12px;
+      background: #fff;
+    }
+    .link-btn {
+      background: none;
+      border: none;
+      color: #dbeafe;
+      text-decoration: underline;
+      cursor: pointer;
+      font-size: 12px;
+      padding: 0 0 0 6px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <div class="title">Control de Actitud</div>
+        <div class="subtitle" id="subtitulo">IESO Mentesa Oretana</div>
+      </div>
+      <div class="user-pill" id="usuarioBadge">Cargando...</div>
+    </div>
+  </header>
+
+  <div class="toast" id="toast"></div>
+
+  <main id="appMain">
+    <div class="panel-msg" id="estadoCarga">Cargando listado de alumnos...</div>
+  </main>
+
+  <div class="bottom-bar" id="bottomBar" style="display:none;">
+    <div class="bottom-inner">
+      <div class="sel-info" id="selInfo">0 seleccionados</div>
+      <div class="actions">
+        <button type="button" class="btn-sec" id="btnLimpiar" onclick="limpiarSeleccion()">Limpiar</button>
+        <button type="button" class="btn-pri" id="btnGuardar" onclick="guardar()" disabled>Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycby0TUVUaxhpOvxNhLVXGBNgkSmQKptg-ohHNW5-9pvGMCBFwE6zcYwxGJtk8KvMGQAr/exec';
+    const CURSO_PARAM = new URLSearchParams(window.location.search).get('curso') || '';
+
+    let DATA = null;
+    let cursoActual = '';
+    let seleccionados = {};
+    let filtroTexto = '';
+    let enviando = false;
+    let profesorManualActual = localStorage.getItem('control_actitud_profesor') || '';
+
+    async function init() {
+      try {
+        const url = API_URL + '?api=1&curso=' + encodeURIComponent(CURSO_PARAM);
+        const resp = await fetch(url, { method: 'GET', credentials: 'omit' });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const res = await resp.json();
+        onDatosCargados(res);
+      } catch (err) {
+        mostrarErrorFatal('No se pudo conectar con el servidor: ' + (err.message || err));
+      }
+    }
+
+    function onDatosCargados(res) {
+      if (!res || res.error || !res.ok) {
+        mostrarErrorFatal((res && (res.mensaje || res.error)) ? (res.mensaje || res.error) : 'Error cargando datos.');
+        return;
+      }
+
+      DATA = res;
+      DATA.misRegistrosHoy = DATA.misRegistrosHoy || [];
+      document.getElementById('subtitulo').textContent = res.centro + ' · ' + res.cursoEscolar;
+
+      const guardado = localStorage.getItem('control_actitud_ultimo_curso') || '';
+      if (res.cursoInicial && res.cursos.includes(res.cursoInicial)) {
+        cursoActual = res.cursoInicial;
+      } else if (guardado && res.cursos.includes(guardado)) {
+        cursoActual = guardado;
+      } else {
+        cursoActual = res.cursos[0] || '';
+      }
+
+      if (!profesorManualActual || !(res.profesores || []).includes(profesorManualActual)) {
+        mostrarPantallaQuienEres();
+        return;
+      }
+
+      actualizarBadgeUsuario();
+      document.getElementById('bottomBar').style.display = 'block';
+      render();
+    }
+
+    function actualizarBadgeUsuario() {
+      const badge = document.getElementById('usuarioBadge');
+      badge.innerHTML = escapeHtml(profesorManualActual) +
+        ' <button type="button" class="link-btn" onclick="cambiarProfesor()">Cambiar</button>';
+    }
+
+    function mostrarPantallaQuienEres() {
+      document.getElementById('bottomBar').style.display = 'none';
+      document.getElementById('usuarioBadge').textContent = 'Identificación';
+      const opts = (DATA.profesores || []).map(p =>
+        '<option value="' + escapeAttr(p) + '"' + (p === profesorManualActual ? ' selected' : '') + '>' + escapeHtml(p) + '</option>'
+      ).join('');
+      document.getElementById('appMain').innerHTML =
+        '<div class="auth-card">' +
+          '<h3>¿Quién eres?</h3>' +
+          '<p>Selecciona tu nombre una única vez. Quedará recordado en este dispositivo para próximos días.</p>' +
+          '<select id="profSelect" class="auth-select">' +
+            '<option value="">-- Selecciona tu nombre --</option>' + opts +
+          '</select>' +
+          '<button type="button" class="btn-pri" style="width:100%;" onclick="confirmarProfesor()">Continuar</button>' +
+        '</div>';
+    }
+
+    function confirmarProfesor() {
+      const sel = (document.getElementById('profSelect').value || '').trim();
+      if (!sel) {
+        mostrarToast('Selecciona tu nombre de la lista.', 'err');
+        return;
+      }
+      profesorManualActual = sel;
+      localStorage.setItem('control_actitud_profesor', sel);
+      actualizarBadgeUsuario();
+      document.getElementById('bottomBar').style.display = 'block';
+      render();
+    }
+
+    function cambiarProfesor() { mostrarPantallaQuienEres(); }
+
+    function mostrarErrorFatal(msg) {
+      document.getElementById('usuarioBadge').textContent = 'Error';
+      document.getElementById('appMain').innerHTML =
+        '<div class="panel-msg" style="color:#991b1b;border-color:#fca5a5;background:#fef2f2;">' +
+        '<strong>Atención</strong><br><br>' + escapeHtml(msg) + '</div>';
+    }
+
+    function seleccionarCurso(c) {
+      if (c === cursoActual) return;
+      cursoActual = c;
+      seleccionados = {};
+      filtroTexto = '';
+      localStorage.setItem('control_actitud_ultimo_curso', c);
+      render();
+    }
+
+    function render() {
+      const main = document.getElementById('appMain');
+      const cursosHtml = DATA.cursos.map(c =>
+        '<button type="button" class="curso-btn ' + (c === cursoActual ? 'active' : '') +
+        '" onclick="seleccionarCurso(\'' + escapeJs(c) + '\')">' + escapeHtml(c) + '</button>'
+      ).join('');
+
+      const lista = (DATA.alumnosPorCurso[cursoActual] || []).filter(al =>
+        !filtroTexto || al.toLowerCase().includes(filtroTexto.toLowerCase())
+      );
+
+      const cardsHtml = lista.map((al, idx) => {
+        const isSel = Object.prototype.hasOwnProperty.call(seleccionados, al);
+        const nota = isSel ? seleccionados[al] : '';
+        return '<div class="alumno-card ' + (isSel ? 'selected' : '') + '" id="card-' + idx + '">' +
+          '<div class="alumno-row" onclick="toggleAlumno(\'' + escapeJs(al) + '\')">' +
+            '<div class="check-box">' + (isSel ? '✓' : '') + '</div>' +
+            '<div class="alumno-nombre">' + escapeHtml(al) + '</div>' +
+          '</div>' +
+          '<div class="nota-wrap">' +
+            '<input type="text" class="nota-input" maxlength="250" ' +
+              'placeholder="Nota breve opcional (sin obligar)..." ' +
+              'value="' + escapeAttr(nota) + '" ' +
+              'oninput="actualizarNota(\'' + escapeJs(al) + '\', this.value)" ' +
+              'onclick="event.stopPropagation()">' +
+          '</div>' +
+        '</div>';
+      }).join('');
+
+      let hoyHtml = '';
+      if (DATA.misRegistrosHoy && DATA.misRegistrosHoy.length > 0) {
+        hoyHtml = '<div class="hoy-box"><h4>Tus últimos registros de hoy</h4>' +
+          DATA.misRegistrosHoy.map(r =>
+            '<div class="hoy-item"><strong>' + escapeHtml(r.hora) + '</strong> · ' +
+            escapeHtml(r.curso) + ' · ' + escapeHtml(r.alumno) +
+            (r.nota ? ' — <em>' + escapeHtml(r.nota) + '</em>' : '') + '</div>'
+          ).join('') + '</div>';
+      }
+
+      main.innerHTML =
+        '<div class="cursos-bar">' + cursosHtml + '</div>' +
+        '<div class="toolbar">' +
+          '<input type="search" class="search-input" id="buscador" placeholder="Buscar alumno en ' +
+          escapeAttr(cursoActual) + '..." value="' + escapeAttr(filtroTexto) + '" oninput="onBuscar(this.value)">' +
+          '<span class="count-badge">' + lista.length + ' alumnos</span>' +
+        '</div>' +
+        '<div class="alumnos-grid">' + (cardsHtml || '<div class="panel-msg">No hay alumnos que coincidan.</div>') + '</div>' +
+        hoyHtml;
+
+      actualizarBarra();
+    }
+
+    function onBuscar(val) {
+      filtroTexto = val;
+      const pos = document.getElementById('buscador').selectionStart;
+      render();
+      const el = document.getElementById('buscador');
+      if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+    }
+
+    function toggleAlumno(nombre) {
+      if (Object.prototype.hasOwnProperty.call(seleccionados, nombre)) {
+        delete seleccionados[nombre];
+      } else {
+        seleccionados[nombre] = '';
+      }
+      render();
+    }
+
+    function actualizarNota(nombre, val) { seleccionados[nombre] = val; }
+    function limpiarSeleccion() { seleccionados = {}; render(); }
+
+    function actualizarBarra() {
+      const n = Object.keys(seleccionados).length;
+      document.getElementById('selInfo').textContent = n === 1 ? '1 alumno seleccionado' : n + ' alumnos seleccionados';
+      document.getElementById('btnGuardar').disabled = (n === 0 || enviando);
+    }
+
+    async function guardar() {
+      const nombres = Object.keys(seleccionados);
+      if (nombres.length === 0 || enviando) return;
+
+      enviando = true;
+      const btn = document.getElementById('btnGuardar');
+      btn.textContent = 'Guardando...';
+      btn.disabled = true;
+
+      const payload = {
+        curso: cursoActual,
+        items: nombres.map(n => ({ alumno: n, nota: seleccionados[n] || '' })),
+        profesorManual: profesorManualActual
+      };
+
+      try {
+        const resp = await fetch(API_URL, {
+          method: 'POST',
+          credentials: 'omit',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const res = await resp.json();
+        if (!res.ok) throw new Error(res.error || 'Error al guardar');
+
+        enviando = false;
+        btn.textContent = 'Guardar';
+        const ahora = new Date();
+        const hhmm = String(ahora.getHours()).padStart(2, '0') + ':' + String(ahora.getMinutes()).padStart(2, '0');
+        payload.items.forEach(it => {
+          DATA.misRegistrosHoy.unshift({ hora: hhmm, curso: cursoActual, alumno: it.alumno, nota: it.nota });
+        });
+        DATA.misRegistrosHoy = DATA.misRegistrosHoy.slice(0, 6);
+        seleccionados = {};
+        render();
+        mostrarToast('Guardado: ' + res.guardados + ' registro(s) en ' + cursoActual, 'ok');
+      } catch (err) {
+        enviando = false;
+        btn.textContent = 'Guardar';
+        actualizarBarra();
+        mostrarToast('Error al guardar: ' + (err.message || err), 'err');
+      }
+    }
+
+    function mostrarToast(msg, tipo) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'toast ' + tipo;
+      t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 3800);
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function escapeAttr(s) { return escapeHtml(s); }
+    function escapeJs(s) { return String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"); }
+
+    window.onload = init;
+  </script>
+</body>
+</html>
