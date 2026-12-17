@@ -407,8 +407,9 @@
   </div>
 
   <script>
+    const URL_PARAMS = new URLSearchParams(window.location.search);
     const API_URL = 'https://script.google.com/macros/s/AKfycbwCZ2tchRG6sknc6nejkT4Eg3zCxVyy9vnF5iUwXcHuh-pPMFRhOuztq7L9zpiaJVINNg/exec';
-    const CURSO_PARAM = new URLSearchParams(window.location.search).get('curso') || '';
+    const CURSO_PARAM = URL_PARAMS.get('curso') || '';
 
     const LS_AUTH = 'control_actitud_auth_v2';
     const LS_CURSO = 'control_actitud_ultimo_curso';
@@ -428,6 +429,8 @@
     let filtroTexto = '';
     let enviando = false;
     let misRegistrosHoy = [];
+    let precargadoDesdeUrl = false;
+    let precargaAplicada = false;
 
     // Estado del formulario oficial
     let formState = {
@@ -503,6 +506,8 @@
       } else {
         cursoActual = res.cursos[0] || '';
       }
+
+      aplicarPrecargaUrl(res);
 
       const auth = getAuth();
       if (!auth || !auth.profesor || !auth.token || !(res.profesores || []).includes(auth.profesor)) {
@@ -733,8 +738,13 @@
           '</div>';
       }
 
+      const bannerPrecarga = precargadoDesdeUrl
+        ? '<div style="background:#eff6ff;border:1px solid #93c5fd;color:#1e3a8a;padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:12px;"><strong>Datos precargados desde aviso de Jefatura.</strong> Revisa la asignatura, selecciona la medida correctora aplicable y pulsa «Generar PDF y Enviar».</div>'
+        : '';
+
       return '<div class="form-card">' +
         '<h3>' + escapeHtml(tituloMap[tipoActual]) + '</h3>' +
+        bannerPrecarga +
         '<div class="field">' +
           '<label class="lbl">' + (tipoActual === 'parte_leve' ? 'Asignatura' : 'Materia') + ' <span class="req">*</span></label>' +
           '<select class="select-ctl" onchange="onChangeMateria(this.value)">' +
@@ -795,12 +805,44 @@
 
     function actualizarNota(nombre, val) { seleccionados[nombre] = val; }
 
+    function aplicarPrecargaUrl(res) {
+      if (precargaAplicada) return;
+      precargaAplicada = true;
+      const pTipo = (URL_PARAMS.get('tipo') || '').trim();
+      const pAlumno = (URL_PARAMS.get('alumno') || '').trim();
+      const pTipoParte = (URL_PARAMS.get('tipoParte') || '').trim();
+      const pConductas = (URL_PARAMS.get('conductas') || '').trim();
+      const pObs = (URL_PARAMS.get('obs') || '').trim();
+      const pMateria = (URL_PARAMS.get('materia') || '').trim();
+
+      if (!pTipo && !pAlumno && !pObs && !pConductas) return;
+
+      if (pTipo && TIPOS.some(t => t.id === pTipo)) {
+        tipoActual = pTipo;
+      }
+      if (pAlumno && cursoActual && res.alumnosPorCurso && Array.isArray(res.alumnosPorCurso[cursoActual])) {
+        const matchAl = res.alumnosPorCurso[cursoActual].find(a => a === pAlumno)
+          || res.alumnosPorCurso[cursoActual].find(a => a.toLowerCase().includes(pAlumno.toLowerCase()));
+        if (matchAl) seleccionados[matchAl] = '';
+      }
+      if (pMateria) formState.materia = pMateria;
+      if (pTipoParte) formState.tipoParte = pTipoParte;
+      if (pConductas) {
+        pConductas.split('||').map(x => x.trim()).filter(Boolean).forEach(c => {
+          formState.motivos[c] = true;
+        });
+      }
+      if (pObs) formState.observaciones = pObs;
+      precargadoDesdeUrl = true;
+    }
+
     function limpiarTodo() {
       seleccionados = {};
       formState.motivos = {};
       formState.observaciones = '';
       formState.medidaCorrectora = '';
       formState.obsMedidaCorrectora = '';
+      precargadoDesdeUrl = false;
       render();
     }
 
