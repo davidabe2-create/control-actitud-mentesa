@@ -677,7 +677,12 @@
 
     function renderFormularioOficial() {
       const cat = DATA.catalogos || {};
-      const materiasOpts = (cat.materias || []).map(m =>
+      const materiasLista = (cat.materias || []).filter(m => tipoActual === 'parte_leve' || m !== 'VARIAS MATERIAS');
+      if (tipoActual === 'parte_leve' && materiasLista.includes('VARIAS MATERIAS')) {
+        materiasLista.splice(materiasLista.indexOf('VARIAS MATERIAS'), 1);
+        materiasLista.unshift('VARIAS MATERIAS');
+      }
+      const materiasOpts = materiasLista.map(m =>
         '<option value="' + escapeAttr(m) + '"' + (m === formState.materia ? ' selected' : '') + '>' + escapeHtml(m) + '</option>'
       ).join('');
 
